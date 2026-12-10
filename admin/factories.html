@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OnlyKicks admin – Factories</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%235C1F24%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="admin">
+    <aside class="admin-side" id="admin-side"></aside>
+    <main class="admin-main">
+      <div class="split">
+        <section class="main">
+          <div class="admin-title">
+            <div>
+              <span class="lbl" id="count">Factories</span>
+              <h1 class="display">Factories</h1>
+            </div>
+            <button type="button" class="btn btn-primary" id="newBtn">New factory</button>
+          </div>
+
+          <div class="row" style="gap:32px;align-items:flex-end">
+            <label class="field dark" style="flex:1 1 260px"><span>Search</span><input id="q" type="search" placeholder="Name or address"></label>
+            <label class="field dark" style="flex:0 1 180px"><span>Country</span><input id="country" placeholder="Any country"></label>
+            <label class="field dark" style="flex:0 1 180px"><span>City</span><input id="city" placeholder="Any city"></label>
+          </div>
+
+          <div class="table-wrap">
+            <table class="t">
+              <thead><tr><th scope="col" style="width:30%">Name</th><th scope="col" style="width:28%">Address</th><th scope="col" style="width:24%">Location</th><th scope="col" style="width:18%;text-align:right">Actions</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+
+          <nav class="pager" aria-label="Pages" style="justify-content:space-between;margin-top:0">
+            <span class="muted" id="pageNo">Page 1</span>
+            <div style="display:flex;gap:32px">
+              <button type="button" id="prev">← Previous</button>
+              <button type="button" class="next" id="next">Next →</button>
+            </div>
+          </nav>
+        </section>
+
+        <section class="drawer" id="drawer" aria-labelledby="drawerTitle" hidden>
+          <div class="drawer-head">
+            <h2 id="drawerTitle" class="display" style="font-size:32px">New factory</h2>
+            <button type="button" class="icon-btn" style="border:0" id="closeDrawer" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="alert" role="alert" id="conflict" hidden>
+            <b>Another admin changed this factory a moment ago.</b>
+            <span id="conflictText"></span>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+              <button type="button" class="btn btn-primary" style="height:44px" id="loadLatest">Load latest</button>
+              <button type="button" class="btn" style="height:44px" id="keepMine">Keep mine</button>
+            </div>
+          </div>
+          <form id="form" class="stack" style="gap:24px" novalidate>
+            <label class="field"><span>Name</span><input name="name" required maxlength="120"></label>
+            <label class="field"><span>Address</span><input name="address" required maxlength="200"></label>
+            <div class="row" style="gap:20px">
+              <label class="field" style="flex:1 1 120px"><span>City</span><input name="city" required maxlength="80"></label>
+              <label class="field" style="flex:1 1 120px"><span>Country</span><input name="country" required maxlength="80"></label>
+            </div>
+            <p class="alert error" id="formError" hidden></p>
+            <button type="submit" class="btn btn-primary" style="height:52px" id="saveBtn">Save</button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/js/pages/admin-factories.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OnlyKicks admin – Production</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%235C1F24%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="admin">
+    <aside class="admin-side" id="admin-side"></aside>
+    <main class="admin-main" style="gap:40px">
+      <div class="admin-title">
+        <div>
+          <span class="lbl">InfluxDB · Grafana</span>
+          <h1 class="display">Production</h1>
+        </div>
+        <div class="row" style="gap:16px;align-items:flex-end">
+          <label class="field dark" style="flex:0 1 260px"><span>Sneaker</span>
+            <input id="sneakerSearch" list="sneakerList" placeholder="All sneakers" autocomplete="off">
+            <datalist id="sneakerList"></datalist>
+          </label>
+          <button type="button" class="link-btn" id="clearSneaker" hidden>Clear</button>
+        </div>
+      </div>
+
+      <div class="periods" role="tablist" aria-label="Period" id="periods">
+        <button type="button" role="tab" data-p="1d" class="on">1 day</button>
+        <button type="button" role="tab" data-p="3d">3 days</button>
+        <button type="button" role="tab" data-p="7d">1 week</button>
+        <button type="button" role="tab" data-p="30d">1 month</button>
+        <button type="button" role="tab" data-p="6M">6 months</button>
+        <button type="button" role="tab" data-p="1y">1 year</button>
+      </div>
+
+      <section style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+          <h2 style="margin:0;font-size:16px;font-weight:600" id="chartTitle">Pairs produced · last 24 hours</h2>
+          <span class="lbl" id="filterLabel">All sneakers</span>
+        </div>
+        <iframe class="grafana" id="grafana" title="Production chart" hidden></iframe>
+        <div id="mockChart" hidden>
+          <div class="mock-chart" id="bars" role="img" aria-label="Sample production chart"></div>
+          <p class="muted" style="font-size:13px;margin:12px 0 0">Demo mode: sample bars. With the backend running, this area shows the Grafana panel.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="/js/pages/admin-production.js"></script>
+</body>
+</html>

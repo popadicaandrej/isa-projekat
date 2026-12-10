@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OnlyKicks – Sign in</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%235C1F24%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="auth">
+    <aside>
+      <a href="/index.html" class="wordmark">ONLYKICKS<span>.</span></a>
+      <div style="display:flex;flex-direction:column;gap:40px">
+        <svg viewBox="0 0 126 64" style="width:82%;max-width:460px" aria-hidden="true"><path d="M10 44c0-8 6-13 14-15l22-7c6-2 10-7 13-13h11c2 8 10 14 22 17l14 4c7 2 10 7 10 12v4H10z" fill="#E9E5DE"/><rect x="10" y="46" width="106" height="8" rx="2" fill="#5C1F24"/><path d="M24 39h86" stroke="#6B6259" stroke-width="1" stroke-dasharray="2 3"/><path d="M48 24l5 7M55 21l5 7M62 18l5 7" stroke="#6B6259" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <h2 class="display" style="font-size:64px;line-height:.98">Half a million pairs.<br><i style="color:var(--accent-light)">One account.</i></h2>
+      </div>
+      <p class="lbl" style="color:#A8A29A;margin:0">OnlyKicks · ISA 2026/27</p>
+    </aside>
+
+    <main>
+      <div class="panel">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tabReg" class="on">Create account</button>
+          <button type="button" role="tab" id="tabLogin">Sign in</button>
+        </div>
+
+        <!-- Registracija -->
+        <form id="regForm" class="stack" novalidate>
+          <div>
+            <h1 class="display" style="font-size:48px">Create account</h1>
+            <p class="muted" style="margin:8px 0 0">We'll email you a link to activate your account.</p>
+          </div>
+          <div class="photo-pick">
+            <div class="ph" id="photoPreview"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5E5A54" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <label class="btn" style="align-self:flex-start">Upload profile photo
+                <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" hidden>
+              </label>
+              <span class="muted" style="font-size:12px" id="photoHint">Required · JPG, PNG or WebP, up to 5 MB</span>
+            </div>
+          </div>
+          <div class="row">
+            <label class="field"><span>First name</span><input name="firstName" autocomplete="given-name" required></label>
+            <label class="field"><span>Last name</span><input name="lastName" autocomplete="family-name" required></label>
+          </div>
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+          <label class="field"><span>Password</span><input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters"></label>
+          <fieldset class="card-fs">
+            <legend>Payment card</legend>
+            <label class="field"><span>Card number</span><input name="cardNumber" inputmode="numeric" autocomplete="cc-number" required placeholder="0000 0000 0000 0000" maxlength="19"></label>
+            <div class="row">
+              <label class="field"><span>Name on card</span><input name="cardHolder" autocomplete="cc-name" required placeholder="MARKO PETROVIC"></label>
+              <label class="field" style="flex:0 1 120px"><span>Expires</span><input name="cardExpiry" autocomplete="cc-exp" required placeholder="MM/YY" maxlength="5"></label>
+            </div>
+          </fieldset>
+          <p class="alert error" id="regError" hidden></p>
+          <button type="submit" class="btn btn-accent" style="height:56px;margin-top:8px">Create account</button>
+        </form>
+
+        <!-- Prijava -->
+        <form id="loginForm" class="stack" novalidate hidden>
+          <h1 class="display" style="font-size:48px">Welcome back</h1>
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+          <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+          <p class="alert error" id="loginError" hidden></p>
+          <button type="submit" class="btn btn-primary" style="height:56px">Sign in</button>
+          <p class="muted" style="margin:0;font-size:14px">Account not activated? <button type="button" class="link-btn" id="resend" style="height:auto">Resend the link</button></p>
+        </form>
+
+        <!-- Posle registracije -->
+        <div id="sent" class="stack" hidden>
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/></svg>
+          <h1 class="display" style="font-size:48px">Check your inbox</h1>
+          <p style="margin:0;font-size:16px;line-height:1.6">We sent an activation link to <b id="sentEmail"></b>. The link is valid for 24 hours. Once your account is active, you can sign in.</p>
+          <p class="muted" id="mockLink" hidden style="margin:0;font-size:14px"></p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary" id="goLogin">Go to sign in</button>
+            <button type="button" class="btn" id="resendSent">Resend link</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="/js/pages/auth-page.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OnlyKicks – Sneaker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%235C1F24%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="page" style="padding-top:32px">
+    <nav aria-label="Breadcrumb" class="lbl" style="margin-bottom:32px">
+      <a href="/index.html" class="muted">Catalogue</a> / <span id="crumbBrand"></span> / <span id="crumbName" style="color:var(--ink)"></span>
+    </nav>
+
+    <div class="product" id="product" hidden>
+      <section class="gallery" aria-label="Images">
+        <div class="thumbs" id="thumbs"></div>
+        <div class="stage" id="stage">
+          <div id="stageImg" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"></div>
+          <div class="controls">
+            <span class="lbl" style="color:var(--ink)" id="counter"></span>
+            <div style="display:flex;gap:8px">
+              <button class="icon-btn" id="prevImg" type="button" aria-label="Previous image"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+              <button class="icon-btn filled" id="nextImg" type="button" aria-label="Next image"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="buybox">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <span class="lbl" id="brand"></span>
+          <h1 class="display" style="font-size:60px;line-height:.98" id="name"></h1>
+          <span class="muted" style="font-size:14px" id="ref"></span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <span class="lbl" style="color:var(--ink)">Size · EU</span>
+            <span class="muted" style="font-size:13px" id="stockLine"></span>
+          </div>
+          <div class="sizes" id="sizes"></div>
+        </div>
+        <dl class="specs">
+          <div><dt>Brand</dt><dd id="specBrand"></dd></div>
+          <div><dt>Available sizes</dt><dd id="specSizes"></dd></div>
+          <div><dt>Total in stock</dt><dd id="specTotal"></dd></div>
+        </dl>
+        <div id="adminBox" hidden style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <span class="lbl">Admin</span>
+          <a class="btn" id="editLink" href="#">Edit</a>
+          <button class="btn btn-danger" id="deleteBtn" type="button">Delete</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="empty" id="notFound" hidden>This sneaker doesn't exist anymore. <a href="/index.html" style="text-decoration:underline">Back to catalogue</a></p>
+
+    <section class="comments" id="commentsSection" aria-labelledby="ch" hidden>
+      <div class="comments-head">
+        <h2 id="ch" class="display" style="font-size:40px">Comments <span class="muted" style="font-size:20px" id="commentCount"></span></h2>
+        <span class="lbl">Newest first</span>
+      </div>
+      <div id="composerSlot"></div>
+      <div id="commentList"></div>
+      <button class="btn" id="moreComments" type="button" style="align-self:center" hidden>Load more comments</button>
+    </section>
+  </main>
+
+  <script type="module" src="/js/pages/sneaker.js"></script>
+</body>
+</html>
