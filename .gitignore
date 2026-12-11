@@ -1,4 +1,11 @@
 .DS_Store
 .idea/
 .vscode/
+*.iml
 node_modules/
+target/
+.env
+seed/out/
+*.csv
+__pycache__/
+*.pyc
