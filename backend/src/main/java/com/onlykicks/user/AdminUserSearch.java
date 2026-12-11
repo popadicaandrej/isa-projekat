@@ -1,7 +1,7 @@
 package com.onlykicks.user;
 
-import com.onlykicks.common.ApiException;
 import com.onlykicks.common.CursorPage;
+import com.onlykicks.common.Sql;
 import com.onlykicks.storage.StorageService;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -44,8 +44,8 @@ public class AdminUserSearch {
 
         String pageWhere = where;
         if (cursor != null && !cursor.isBlank()) {
-            params.addValue("cursor", parseCursor(cursor));
-            pageWhere = and(where, "u.id < :cursor");
+            params.addValue("cursor", Sql.parseIdCursor(cursor));
+            pageWhere = Sql.and(where, "u.id < :cursor");
         }
         params.addValue("limit", limit + 1);
 
@@ -100,45 +100,33 @@ public class AdminUserSearch {
         String where = "";
         String q = filter.q() == null ? "" : filter.q().trim().toLowerCase(Locale.ROOT);
         if (!q.isEmpty()) {
-            String escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+            String escaped = Sql.escapeLike(q);
             if (q.length() < 3) {
                 // Trigram indeks ne pomaze za 1-2 znaka, pa se trazi po pocetku imena, prezimena ili emaila
                 params.addValue("prefix", escaped + "%");
-                where = and(where, """
+                where = Sql.and(where, """
                         (lower(u.first_name) LIKE :prefix OR lower(u.last_name) LIKE :prefix
                          OR lower(u.email) LIKE :prefix)""");
             } else {
                 params.addValue("contains", "%" + escaped + "%");
-                where = and(where, """
+                where = Sql.and(where, """
                         (lower(u.first_name || ' ' || u.last_name) LIKE :contains
                          OR lower(u.email) LIKE :contains)""");
             }
         }
         if (filter.role() != null) {
             params.addValue("role", filter.role().name());
-            where = and(where, "u.role = :role");
+            where = Sql.and(where, "u.role = :role");
         }
         if (filter.active() != null) {
             params.addValue("active", filter.active());
-            where = and(where, "u.active = :active");
+            where = Sql.and(where, "u.active = :active");
         }
         if (filter.joinedWithinDays() != null) {
             params.addValue("joinedAfter",
                     java.sql.Timestamp.from(Instant.now().minus(filter.joinedWithinDays(), ChronoUnit.DAYS)));
-            where = and(where, "u.created_at >= :joinedAfter");
+            where = Sql.and(where, "u.created_at >= :joinedAfter");
         }
         return where;
-    }
-
-    private static String and(String where, String condition) {
-        return where.isEmpty() ? "WHERE " + condition : where + " AND " + condition;
-    }
-
-    private static long parseCursor(String cursor) {
-        try {
-            return Long.parseLong(cursor);
-        } catch (NumberFormatException e) {
-            throw ApiException.badRequest("Invalid cursor.");
-        }
     }
 }
