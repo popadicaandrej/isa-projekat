@@ -11,6 +11,18 @@ Za prvu kontrolnu tačku urađeno je:
 - **3.3.2 Komentari** – komentari i odgovori do 5 nivoa
 - **3.5 Popunjavanje baze** – skripta koja puni bazu sa milion korisnika, 500.000 patika, 50.000 fabrika i 2,5 miliona komentara
 
+## Pre kontrolne tačke
+
+1. Pokreni Docker Desktop (u podešavanjima uključi "Start Docker Desktop when you sign in", da se aplikacija
+   sama digne posle restarta računara – svi servisi imaju `restart: unless-stopped`).
+2. U korenu projekta: `cp .env.example .env` (samo prvi put), pa `docker compose up -d --build`.
+3. Ako baza još nije napunjena: `docker compose --profile tools run --rm seed` (traje **oko 3 minuta**).
+4. Provera: http://localhost se otvara, prijava sa `admin@onlykicks.com / Admin12345` radi.
+5. Demo scenariji za granične slučajeve: `bash demo/run-all.sh` (opis u [demo/README.md](demo/README.md)).
+
+> **Ne pokretati `docker compose down -v` pre KT-a** – opcija `-v` briše bazu i sve slike, pa bi seed morao
+> ponovo. Za gašenje je dovoljno `docker compose stop` ili `docker compose down` (bez `-v`).
+
 ## Tehnologije
 
 | Deo | Tehnologija |
@@ -60,12 +72,14 @@ docker compose --profile tools run --rm seed
 ```
 
 Skripta (`seed/seed.py`) briše postojeće podatke i puni bazu ispočetka, pa može da se pokrene više puta.
-Na mom računaru traje oko **1 minut** (62 s): korisnici ~11 s, patike ~10 s, komentari ~13 s, indeksi ~25 s.
+Na mom računaru traje **1–3 minuta** (zavisno od opterećenja; skripta ispisuje vreme svakog dela).
 
 Šta se ubacuje:
 
 - 16 brendova
-- 1.000.000 kupaca i 10.000 administratora (svi aktivni)
+- 1.000.000 kupaca i 10.000 administratora; oko 3% kupaca nije aktiviralo nalog
+- imena i prezimena iz spiskova realnih domaćih i stranih imena (`seed/data.py`), emailovi u različitim
+  oblicima i domenima, kartice sa ispravnom kontrolnom cifrom (Luhn), registracije raspoređene kroz 3 godine
 - 500.000 patika, svaka sa 5 različitih veličina (EU 33–47) i bar 5 pari po veličini
 - 50.000 fabrika
 - 5 komentara po patici (sa odgovorima); patika 1 ima preko 1000 komentara, a patike 1 i 2 imaju niz odgovora dubine 5
@@ -104,7 +118,8 @@ backend/          Spring Boot aplikacija (Dockerfile, mvnw, src/)
 frontend/         HTML, CSS i JS; servira ga Nginx
 nginx/            konfiguracija Nginx-a
 minio/init.sh     pravi bucket, javno čitanje za avatars/ i sneakers/, brisanje tmp/ posle 1 dana
-seed/             skripta za punjenje baze
+seed/             skripta za punjenje baze (seed.py) i spiskovi imena, mesta i tekstova (data.py)
+demo/             skripte za granične slučajeve (izmena u isto vreme, pad MinIO-a, siročad...)
 docs/API.md       ugovor između frontenda i backend-a
 docker-compose.yml
 ```
@@ -115,9 +130,11 @@ docker-compose.yml
 - **JWT** je potpisan HS256 ključem iz `.env` i sadrži `sub`, `role` i `exp` (8 sati). Svaki `/api/admin/**`
   zahtev se proverava na serveru, ne samo na frontendu.
 - **Slike** ne prolaze kroz backend: backend izda presigned URL, a browser šalje sliku direktno u MinIO,
-  u `tmp/`. Posle uspešnog čuvanja backend je premesti u trajnu putanju. Ono što ostane u `tmp/` MinIO
-  sam briše posle jednog dana, pa nema slika bez vlasnika. Kad se patika obriše ili joj se ukloni slika,
-  fajl se briše asinhrono, posle commit-a.
+  u `tmp/`. Posle uspešnog čuvanja backend je premesti u trajnu putanju; ako MinIO baš tada ne radi,
+  zadatak ostaje zapamćen u bazi (`image_moves`) i ponavlja se dok ne uspe. Ono što ostane u `tmp/` briše
+  zakazani posao posle `TMP_MAX_AGE_MINUTES` (2 minuta u `.env`), a kao rezerva postoji i pravilo u MinIO-u
+  (1 dan). Kad se patika obriše ili joj se ukloni slika, fajl se briše asinhrono, posle commit-a.
+  Ako je MinIO nedostupan, registracija vraća 503 i ništa se ne upisuje u bazu.
 - **Mejl za aktivaciju** se ne šalje u niti zahteva. Upisuje se u tabelu `mail_outbox` u istoj transakciji
   kao i korisnik, a poseban zakazani posao šalje mejlove u paketima i ponavlja neuspele. Spor ili nedostupan
   mejl server tako ne usporava registraciju, a ništa se ne gubi ako aplikacija padne.
