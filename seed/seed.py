@@ -21,6 +21,9 @@ from minio import Minio
 from minio.deleteobjects import DeleteObject
 from PIL import Image, ImageDraw, ImageFont
 
+from data import (BRANDS, COLORS, COMMENT_SENTENCES, EMAIL_DOMAINS, FACTORY_KINDS, FACTORY_WORDS, FIRST_NAMES,
+                  LAST_NAMES, MATERIALS, MODELS, PLACES, REPLY_SENTENCES)
+
 SCALE = float(os.environ.get("SEED_SCALE", "1"))
 N_CUSTOMERS = int(1_000_000 * SCALE)
 N_ADMINS = int(10_000 * SCALE)
@@ -34,54 +37,7 @@ BATCH = 50_000
 HASH_PASSWORD123 = "$2b$10$IYro/OpBTB.hjRzS1L2H5.9PopAylPCsoUW8fjvasJ975eJmT0qEu"
 HASH_ADMIN12345 = "$2b$10$UUqXDe6tW6UG/vX5TP5ZR.e3r5gD8PbAQuXqBHMZIq8biYhNJoWx."
 
-TABLES = ["comments", "sneaker_images", "sneaker_sizes", "sneakers", "factories", "brands", "users", "mail_outbox"]
-
-BRANDS = ["Maison Aurel", "Atelier Nord", "Verano", "Halden", "Koda", "Brava", "Lumen", "Ostra", "Calder",
-          "Fjell", "Morrow", "Sable", "Tessera", "Vellum", "Corsa", "Alba"]
-MODELS = ["Court Low Nappa", "Runner 02 Suede", "Achille Leather", "Trail Mid Waxed", "Field Trainer",
-          "Retro Low Calf", "Archive Hi", "Linea Knit", "Daily Low Canvas", "Strada Suede", "Tennis 77",
-          "Sample Runner", "Derby Sneaker", "Studio Slip-On", "City Mid", "Marathon 3", "Club Low", "Arc Runner"]
-COLORS = ["Black", "White", "Bone", "Navy", "Olive", "Sand", "Burgundy", "Grey", "Cream", "Forest", "Tan",
-          "Ink", "Chalk", "Rust", "Stone", "Moss"]
-FIRST_NAMES = ["Marko", "Jelena", "Petar", "Ana", "Nikola", "Milica", "Stefan", "Jovana", "Luka", "Ivana",
-               "Nemanja", "Teodora", "Lazar", "Marija", "Filip", "Katarina", "Vuk", "Sara", "Dušan", "Tijana",
-               "Aleksa", "Anđela", "Đorđe", "Nina", "Milan", "Sofija", "Uroš", "Mina", "Bojan", "Tamara",
-               "Ognjen", "Dragana", "Miloš", "Jovan", "Andrej", "Isidora", "Vladimir", "Kristina", "Igor", "Maja",
-               "Lena", "Pavle", "Vanja", "Mihajlo", "Hana", "Strahinja", "Dunja", "Relja", "Lara", "Viktor"]
-LAST_NAMES = ["Petrović", "Petković", "Savić", "Petrov", "Stojanović", "Nikolić", "Marić", "Lukić",
-              "Jovanović", "Ilić", "Popović", "Đorđević", "Pavlović", "Marković", "Kovačević", "Todorović",
-              "Stanković", "Milošević", "Ristić", "Simić", "Kostić", "Mitrović", "Živković", "Obradović",
-              "Tomić", "Vasić", "Lazić", "Bogdanović", "Radović", "Knežević", "Janković", "Đurić", "Kolarić",
-              "Mladenović", "Babić", "Vuković", "Antić", "Ćirić", "Zorić", "Šarić", "Gajić", "Perić",
-              "Filipović", "Bošković", "Matić", "Rakić", "Nedeljković", "Cvetković", "Aleksić", "Popadić"]
-DOMAINS = ["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "mail.rs", "uns.ac.rs", "proton.me"]
-PLACES = [("Novi Sad", "Serbia"), ("Beograd", "Serbia"), ("Niš", "Serbia"), ("Kragujevac", "Serbia"),
-          ("Subotica", "Serbia"), ("Porto", "Portugal"), ("Braga", "Portugal"), ("Felgueiras", "Portugal"),
-          ("Milan", "Italy"), ("Florence", "Italy"), ("Montebelluna", "Italy"), ("Naples", "Italy"),
-          ("Ho Chi Minh City", "Vietnam"), ("Hanoi", "Vietnam"), ("Dongguan", "China"), ("Putian", "China"),
-          ("Jinjiang", "China"), ("Surabaya", "Indonesia"), ("Tangerang", "Indonesia"), ("Agra", "India"),
-          ("Chennai", "India"), ("León", "Mexico"), ("Franca", "Brazil"), ("Novo Hamburgo", "Brazil"),
-          ("Elda", "Spain"), ("Alicante", "Spain"), ("Pirmasens", "Germany"), ("Northampton", "United Kingdom"),
-          ("Izmir", "Turkey"), ("Timișoara", "Romania"), ("Zlín", "Czechia"), ("Sarajevo", "Bosnia and Herzegovina")]
-STREETS = ["Industrijska", "Fabrička", "Bulevar oslobođenja", "Rua do Sapato", "Via Roma", "Main Street",
-           "Nguyen Trai", "Calle Mayor", "Hauptstraße", "Station Road", "Avenida Brasil", "Zanatska",
-           "Radnička", "Via Garibaldi", "Rua Nova", "Mill Lane", "Ulica Proizvodnje", "Long Bien"]
-FACTORY_WORDS = ["Nord", "Aurel", "Stella", "Forma", "Linea", "Opus", "Delta", "Atlas", "Vega", "Orion",
-                 "Prima", "Terra", "Nova", "Alpha", "Sigma", "Fortis", "Merit", "Cobalt", "Granite", "Silver"]
-FACTORY_KINDS = ["Footwear", "Shoe Works", "Leather Co.", "Manufacturing", "Atelier", "Sole Factory",
-                 "Textiles", "Production", "Industries", "Workshop"]
-COMMENT_OPENERS = ["Great fit.", "Love these.", "Runs a bit small.", "True to size.", "Super comfortable.",
-                   "Not what I expected.", "Second pair already.", "Quality is top.", "Bought them for my wife.",
-                   "Perfect for walking.", "The leather is soft.", "Arrived fast.", "Worth the price."]
-COMMENT_BODIES = ["Would recommend going half a size up.", "Wore them all day without any problems.",
-                  "The color looks exactly like on the photos.", "Sole feels sturdy and the stitching is clean.",
-                  "A bit stiff the first week, then perfect.", "Can anyone compare these to the older model?",
-                  "Good for both city and light trails.", "Laces could be better, everything else is great.",
-                  "I take EU 42 in most brands and 42 fits here too.", "They look even better in person."]
-REPLY_TEXTS = ["Thanks, that helps!", "Agree, same experience here.", "Which size did you take?",
-               "Did they stretch over time?", "Mine came in a slightly different shade.",
-               "Good to know, ordering now.", "How do they compare to the suede version?",
-               "Same here, half a size up was right.", "Do they work with wide feet?"]
+TABLES = ["image_moves", "comments", "sneaker_images", "sneaker_sizes", "sneakers", "factories", "brands", "users", "mail_outbox"]
 
 rng = random.Random(2027)
 NOW = datetime.now(timezone.utc).replace(microsecond=0)
@@ -96,12 +52,55 @@ def timed(label):
 
 
 def ascii_name(text):
-    text = text.replace("đ", "dj").replace("Đ", "Dj")
-    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    text = text.replace("đ", "dj").replace("Đ", "Dj").replace("ı", "i").replace("ß", "ss")
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return "".join(ch for ch in text if ch.isalpha())
+
+
+def card_number():
+    """16 cifara sa ispravnom kontrolnom cifrom (Luhn), Visa ili Mastercard prefiks."""
+    prefix = rng.choice(["4", "4", "4", "51", "52", "53", "54", "55"])
+    length = 15 - len(prefix)
+    digits = prefix + str(rng.randrange(10 ** length)).zfill(length)
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        n = int(ch)
+        if i % 2 == 0:
+            n *= 2
+            if n > 9:
+                n -= 9
+        total += n
+    return digits + str((10 - total % 10) % 10)
+
+
+def email_for(first, last, user_id, domain):
+    """Razliciti obrasci; broj je jedinstven za svaki id (mnozenje po modulu), pa su i emailovi jedinstveni."""
+    f, l = ascii_name(first), ascii_name(last)
+    n = (user_id * 7919) % 10_000_000
+    pattern = rng.randrange(5)
+    if pattern == 0:
+        local = f"{f}.{l}{n}"
+    elif pattern == 1:
+        local = f"{f[0]}{l}{n}"
+    elif pattern == 2:
+        local = f"{f}_{l}{n}"
+    elif pattern == 3:
+        local = f"{l}.{f}{n}"
+    else:
+        local = f"{f}{l}{n}"
+    return f"{local}@{domain}"
 
 
 def ts(value):
     return value.strftime("%Y-%m-%d %H:%M:%S+00")
+
+
+NULL = "\\N"
+
+
+def line(*fields):
+    """Jedan red za COPY u tekstualnom formatu (polja odvojena tabom)."""
+    return "\t".join(str(f) for f in fields) + "\n"
 
 
 def copy_rows(cur, table, columns, rows):
@@ -157,38 +156,42 @@ def seed_brands(cur):
 
 
 def seed_users(cur):
-    """id 1 = demo admin, id 2 = demo kupac, zatim kupci i admini izmesani."""
+    """id 1 = demo admin, id 2 = demo kupac, zatim kupci i admini izmesani; oko 3% kupaca nije aktivirano."""
     total = N_CUSTOMERS + N_ADMINS
     first_id, last_id = 3, total + 2
     admin_ids = set(rng.sample(range(first_id, last_id + 1), N_ADMINS))
     start = NOW - timedelta(days=3 * 365)
-    span = (NOW - timedelta(hours=1) - start).total_seconds()
+    span = (NOW - timedelta(minutes=10) - start).total_seconds()
 
-    def card():
-        return str(rng.randrange(4 * 10 ** 15, 6 * 10 ** 15)), f"{rng.randint(1, 12):02d}/{rng.randint(27, 32)}"
+    def expiry():
+        return f"{rng.randint(1, 12):02d}/{rng.randint(27, 32)}"
 
     def rows():
-        number, expiry = card()
-        yield (f"1\tadmin@onlykicks.com\t{HASH_ADMIN12345}\tAdmin\tOnlyKicks\tADMIN\tt\tavatars/1.png\t"
-               f"{number}\tADMIN ONLYKICKS\t{expiry}\t{ts(start - timedelta(days=1))}\n")
-        number, expiry = card()
-        yield (f"2\tkupac@onlykicks.com\t{HASH_PASSWORD123}\tJelena\tPetrović\tCUSTOMER\tt\tavatars/2.png\t"
-               f"{number}\tJELENA PETROVIC\t{expiry}\t{ts(start - timedelta(days=1))}\n")
+        before_start = ts(start - timedelta(days=1))
+        yield line(1, "admin@onlykicks.com", HASH_ADMIN12345, "Admin", "OnlyKicks", "ADMIN", "t", "avatars/1.png",
+                   card_number(), "ADMIN ONLYKICKS", expiry(), before_start, NULL, NULL)
+        yield line(2, "kupac@onlykicks.com", HASH_PASSWORD123, "Jelena", "Petrović", "CUSTOMER", "t", "avatars/2.png",
+                   card_number(), "JELENA PETROVIC", expiry(), before_start, NULL, NULL)
         for user_id in range(first_id, last_id + 1):
             first = rng.choice(FIRST_NAMES)
             last = rng.choice(LAST_NAMES)
             role = "ADMIN" if user_id in admin_ids else "CUSTOMER"
-            domain = "onlykicks.com" if role == "ADMIN" else rng.choice(DOMAINS)
-            email = f"{ascii_name(first)}.{ascii_name(last)}{user_id}@{domain}"
-            image = f"avatars/{user_id}.png" if user_id <= 12 else "\\N"
-            created = start + timedelta(seconds=span * (user_id - first_id) / total)
-            number, expiry = card()
+            domain = "onlykicks.com" if role == "ADMIN" else rng.choice(EMAIL_DOMAINS)
+            email = email_for(first, last, user_id, domain)
+            image = f"avatars/{user_id}.png" if user_id <= 12 else NULL
+            created = start + timedelta(seconds=span * (user_id - first_id) / total + rng.randint(0, 600))
             holder = f"{ascii_name(first)} {ascii_name(last)}".upper()
-            yield (f"{user_id}\t{email}\t{HASH_PASSWORD123}\t{first}\t{last}\t{role}\tt\t{image}\t"
-                   f"{number}\t{holder}\t{expiry}\t{ts(created)}\n")
+            active = role == "ADMIN" or user_id <= 12 or rng.random() > 0.03
+            if active:
+                token, expires = NULL, NULL
+            else:
+                token, expires = f"{rng.getrandbits(160):040x}", ts(created + timedelta(hours=24))
+            yield line(user_id, email, HASH_PASSWORD123, first, last, role, "t" if active else "f", image,
+                       card_number(), holder, expiry(), ts(created), token, expires)
 
     copy_rows(cur, "users", ["id", "email", "password_hash", "first_name", "last_name", "role", "active",
-                             "profile_image_key", "card_number", "card_holder", "card_expiry", "created_at"], rows())
+                             "profile_image_key", "card_number", "card_holder", "card_expiry", "created_at",
+                             "activation_token", "activation_expires_at"], rows())
     return last_id
 
 
@@ -202,7 +205,7 @@ def seed_sneakers_and_sizes(cur):
             sizes = rng.sample(range(33, 48), 5)
             quantities = [rng.randint(5, 40) for _ in sizes]
             sizes_by_sneaker.append((sizes, quantities))
-            name = f"{rng.choice(MODELS)} {rng.choice(COLORS)}"
+            name = f"{rng.choice(MODELS)} {rng.choice(MATERIALS)} {rng.choice(COLORS)}"
             brand_id = rng.randint(1, len(BRANDS))
             created = start + timedelta(seconds=span * sneaker_id / N_SNEAKERS)
             yield f"{sneaker_id}\t{name}\t{brand_id}\t{sum(quantities)}\t{ts(created)}\n"
@@ -222,9 +225,11 @@ def seed_sneakers_and_sizes(cur):
 def seed_factories(cur):
     def rows():
         for factory_id in range(1, N_FACTORIES + 1):
-            city, country = rng.choice(PLACES)
-            name = f"{rng.choice(FACTORY_WORDS)} {rng.choice(FACTORY_KINDS)} {factory_id}"
-            address = f"{rng.choice(STREETS)} {rng.randint(1, 250)}"
+            city, country, streets = rng.choice(PLACES)
+            name = f"{rng.choice(FACTORY_WORDS)} {rng.choice(FACTORY_KINDS)}"
+            if rng.random() < 0.5:
+                name += f" {city}"
+            address = f"{rng.choice(streets)} {rng.randint(1, 250)}"
             yield f"{factory_id}\t{name}\t{address}\t{city}\t{country}\n"
 
     copy_rows(cur, "factories", ["id", "name", "address", "city", "country"], rows())
@@ -250,12 +255,15 @@ def seed_comments(cur, last_user_id):
         return comment_id, f"{comment_id}\t{sneaker_id}\t{parent}\t{author}\t{depth}\t{text}\t{ts(created)}\n"
 
     def root_text():
-        return f"{rng.choice(COMMENT_OPENERS)} {rng.choice(COMMENT_BODIES)}"
+        if rng.random() < 0.5:
+            return rng.choice(COMMENT_SENTENCES)
+        first, second = rng.sample(COMMENT_SENTENCES, 2)
+        return f"{first} {second}"
 
     def chain(sneaker_id, length):
         parent = None
         for depth in range(length):
-            text = root_text() if depth == 0 else rng.choice(REPLY_TEXTS)
+            text = root_text() if depth == 0 else rng.choice(REPLY_SENTENCES)
             parent, line = comment(sneaker_id, parent, depth, text)
             yield line
 
@@ -265,20 +273,20 @@ def seed_comments(cur, last_user_id):
                 for _ in range(BIG_THREAD_COMMENTS // 4):
                     root_id, line = comment(1, None, 0, root_text())
                     yield line
-                    reply_id, line = comment(1, root_id, 1, rng.choice(REPLY_TEXTS))
+                    reply_id, line = comment(1, root_id, 1, rng.choice(REPLY_SENTENCES))
                     yield line
-                    _, line = comment(1, reply_id, 2, rng.choice(REPLY_TEXTS))
+                    _, line = comment(1, reply_id, 2, rng.choice(REPLY_SENTENCES))
                     yield line
-                    _, line = comment(1, root_id, 1, rng.choice(REPLY_TEXTS))
+                    _, line = comment(1, root_id, 1, rng.choice(REPLY_SENTENCES))
                     yield line
             if sneaker_id in (1, 2):
                 yield from chain(sneaker_id, 5)
                 continue
             root_id, line = comment(sneaker_id, None, 0, root_text())
             yield line
-            reply_id, line = comment(sneaker_id, root_id, 1, rng.choice(REPLY_TEXTS))
+            reply_id, line = comment(sneaker_id, root_id, 1, rng.choice(REPLY_SENTENCES))
             yield line
-            _, line = comment(sneaker_id, reply_id, 2, rng.choice(REPLY_TEXTS))
+            _, line = comment(sneaker_id, reply_id, 2, rng.choice(REPLY_SENTENCES))
             yield line
             for _ in range(2):
                 _, line = comment(sneaker_id, None, 0, root_text())
