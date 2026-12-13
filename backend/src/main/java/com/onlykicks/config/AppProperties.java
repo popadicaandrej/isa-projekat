@@ -12,6 +12,6 @@ public record AppProperties(String frontendUrl, Jwt jwt, Mail mail, Storage stor
     }
 
     public record Storage(String endpoint, String publicUrl, String bucket, String accessKey, String secretKey,
-                          long maxImageSize, int uploadUrlMinutes) {
+                          long maxImageSize, int uploadUrlMinutes, int tmpMaxAgeMinutes) {
     }
 }

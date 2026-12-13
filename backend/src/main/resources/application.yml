@@ -28,7 +28,7 @@ spring:
   task:
     scheduling:
       pool:
-        size: 2
+        size: 3
       thread-name-prefix: scheduled-
   jackson:
     time-zone: UTC
@@ -57,3 +57,5 @@ app:
     secret-key: ${MINIO_ROOT_PASSWORD}
     max-image-size: 5242880
     upload-url-minutes: 10
+    # Neiskorisceni upload-i u tmp/ stariji od ovoga brisu se zakazanim poslom
+    tmp-max-age-minutes: ${TMP_MAX_AGE_MINUTES:60}

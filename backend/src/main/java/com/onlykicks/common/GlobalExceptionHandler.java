@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import software.amazon.awssdk.core.exception.SdkException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -55,6 +56,14 @@ public class GlobalExceptionHandler {
     ResponseEntity<Map<String, Object>> handleIntegrity(DataIntegrityViolationException e) {
         log.warn("Data integrity violation: {}", e.getMostSpecificCause().getMessage());
         return error(HttpStatus.CONFLICT, "The data conflicts with an existing record.");
+    }
+
+    // MinIO nije dostupan: jasna poruka umesto opste greske; transakcija se ponistava, pa nista nije upisano
+    @ExceptionHandler(SdkException.class)
+    ResponseEntity<Map<String, Object>> handleStorage(SdkException e) {
+        log.warn("Storage unavailable: {}", e.getMessage());
+        return error(HttpStatus.SERVICE_UNAVAILABLE,
+                "Image storage is temporarily unavailable. Please try again in a moment.");
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

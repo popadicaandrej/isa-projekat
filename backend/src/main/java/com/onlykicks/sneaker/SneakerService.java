@@ -5,9 +5,8 @@ import com.onlykicks.common.ApiException;
 import com.onlykicks.sneaker.SneakerDtos.SizeDto;
 import com.onlykicks.sneaker.SneakerDtos.SneakerDetail;
 import com.onlykicks.sneaker.SneakerDtos.SneakerRequest;
+import com.onlykicks.storage.ImageMoves;
 import com.onlykicks.storage.StorageService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -25,20 +24,21 @@ import java.util.UUID;
 @Service
 public class SneakerService {
 
-    private static final Logger log = LoggerFactory.getLogger(SneakerService.class);
     private static final int MAX_IMAGES = 10;
 
     private final SneakerRepository sneakers;
     private final SneakerQueries queries;
     private final StorageService storage;
     private final JdbcTemplate jdbc;
+    private final ImageMoves imageMoves;
 
     public SneakerService(SneakerRepository sneakers, SneakerQueries queries, StorageService storage,
-                          JdbcTemplate jdbc) {
+                          JdbcTemplate jdbc, ImageMoves imageMoves) {
         this.sneakers = sneakers;
         this.queries = queries;
         this.storage = storage;
         this.jdbc = jdbc;
+        this.imageMoves = imageMoves;
     }
 
     /** Patika, velicine i slike se upisuju u jednoj transakciji; slike se premestaju iz tmp/ posle commit-a. */
@@ -63,9 +63,8 @@ public class SneakerService {
         sneaker.replaceImageKeys(keys);
         sneakers.flush();
 
-        long id = sneaker.getId();
-        AfterCommit.run(() -> moveImages(id, moves));
-        return id;
+        moves.forEach((tmpKey, finalKey) -> imageMoves.schedule(tmpKey, finalKey, null));
+        return sneaker.getId();
     }
 
     @Transactional
@@ -88,12 +87,10 @@ public class SneakerService {
         sneaker.replaceImageKeys(keys);
         sneakers.saveAndFlush(sneaker);
 
-        AfterCommit.run(() -> {
-            moveImages(id, moves);
-            if (!removed.isEmpty()) {
-                storage.deleteAsync(removed);
-            }
-        });
+        moves.forEach((tmpKey, finalKey) -> imageMoves.schedule(tmpKey, finalKey, null));
+        if (!removed.isEmpty()) {
+            AfterCommit.run(() -> storage.deleteAsync(removed));
+        }
         return queries.detail(id);
     }
 
@@ -136,17 +133,6 @@ public class SneakerService {
             }
         }
         return result;
-    }
-
-    private void moveImages(long sneakerId, Map<String, String> moves) {
-        moves.forEach((tmpKey, finalKey) -> {
-            try {
-                storage.move(tmpKey, finalKey);
-            } catch (RuntimeException e) {
-                log.warn("Could not move image {} for sneaker {}: {}", tmpKey, sneakerId, e.getMessage());
-                jdbc.update("DELETE FROM sneaker_images WHERE sneaker_id = ? AND image_key = ?", sneakerId, finalKey);
-            }
-        });
     }
 
     private void validate(SneakerRequest request) {

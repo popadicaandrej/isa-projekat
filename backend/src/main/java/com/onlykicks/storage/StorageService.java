@@ -11,14 +11,18 @@ import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -95,6 +99,28 @@ public class StorageService {
             throw ApiException.badRequest("The image is too large.");
         }
         return ext;
+    }
+
+    public boolean exists(String key) {
+        try {
+            s3.headObject(HeadObjectRequest.builder().bucket(props.bucket()).key(key).build());
+            return true;
+        } catch (NoSuchKeyException e) {
+            return false;
+        } catch (S3Exception e) {
+            if (e.statusCode() == 404) {
+                return false;
+            }
+            throw e;
+        }
+    }
+
+    public List<String> listTmpOlderThan(Instant cutoff) {
+        ListObjectsV2Request request = ListObjectsV2Request.builder().bucket(props.bucket()).prefix(TMP_PREFIX).build();
+        return s3.listObjectsV2Paginator(request).contents().stream()
+                .filter(o -> o.lastModified().isBefore(cutoff))
+                .map(S3Object::key)
+                .toList();
     }
 
     // Kopija unutar MinIO-a (slika ne prolazi kroz backend), pa brisanje privremenog objekta

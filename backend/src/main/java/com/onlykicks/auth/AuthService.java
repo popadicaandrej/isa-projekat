@@ -8,14 +8,13 @@ import com.onlykicks.common.ApiException;
 import com.onlykicks.config.AppProperties;
 import com.onlykicks.mail.MailOutbox;
 import com.onlykicks.security.JwtService;
+import com.onlykicks.storage.ImageMoves;
 import com.onlykicks.storage.StorageService;
 import com.onlykicks.user.Role;
 import com.onlykicks.user.User;
 import com.onlykicks.user.UserRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +30,6 @@ import java.util.Locale;
 @Service
 public class AuthService {
 
-    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final Duration ACTIVATION_TTL = Duration.ofHours(24);
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -40,19 +38,19 @@ public class AuthService {
     private final JwtService jwtService;
     private final StorageService storage;
     private final MailOutbox mailOutbox;
-    private final JdbcTemplate jdbc;
+    private final ImageMoves imageMoves;
     private final String frontendUrl;
     // Hes za poredjenje kad korisnik ne postoji, da odgovor traje isto i ne otkriva koji emailovi postoje
     private final String dummyHash;
 
     public AuthService(UserRepository users, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       StorageService storage, MailOutbox mailOutbox, JdbcTemplate jdbc, AppProperties props) {
+                       StorageService storage, MailOutbox mailOutbox, ImageMoves imageMoves, AppProperties props) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.storage = storage;
         this.mailOutbox = mailOutbox;
-        this.jdbc = jdbc;
+        this.imageMoves = imageMoves;
         this.frontendUrl = props.frontendUrl();
         this.dummyHash = passwordEncoder.encode("not-a-real-password");
     }
@@ -96,16 +94,18 @@ public class AuthService {
         user.setCreatedAt(now);
         user.setActivationToken(newToken());
         user.setActivationExpiresAt(now.plus(ACTIVATION_TTL));
-        users.save(user);
-
-        String avatarKey = "avatars/" + user.getId() + "." + ext;
-        user.setProfileImageKey(avatarKey);
+        try {
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // Dve istovremene registracije istog emaila: jedinstveni indeks pusta samo prvu
+            throw ApiException.conflict("An account with this email already exists.");
+        }
 
         queueActivationMail(user);
 
-        // Slika se premesta iz tmp/ tek kad je korisnik sigurno upisan u bazu
-        long userId = user.getId();
-        AfterCommit.run(() -> moveAvatar(userId, tmpImageKey, avatarKey));
+        // Kljuc slike se korisniku upisuje tek kad je fajl zaista premesten (posle commit-a, uz ponavljanje)
+        String avatarKey = "avatars/" + user.getId() + "." + ext;
+        imageMoves.schedule(tmpImageKey, avatarKey, user.getId());
     }
 
     @Transactional
@@ -166,16 +166,6 @@ public class AuthService {
                 The link is valid for 24 hours.
                 """.formatted(user.getFirstName(), link);
         mailOutbox.enqueue(user.getEmail(), "Activate your OnlyKicks account", body);
-    }
-
-    private void moveAvatar(long userId, String tmpKey, String avatarKey) {
-        try {
-            storage.move(tmpKey, avatarKey);
-        } catch (RuntimeException e) {
-            // Nalog je vec napravljen; bez slike je bolje nego sa linkom ka nepostojecem fajlu
-            log.warn("Could not move avatar for user {}: {}", userId, e.getMessage());
-            jdbc.update("UPDATE users SET profile_image_key = NULL WHERE id = ?", userId);
-        }
     }
 
     private static void checkCardNotExpired(String expiry) {
