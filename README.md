@@ -1,77 +1,150 @@
-# OnlyKicks – frontend
+# OnlyKicks
 
-Frontend za projekat iz predmeta ISA (NVT) 2026/27: skalabilna prodavnica patika.
-Napisan je u čistom HTML-u, CSS-u i JavaScript-u, bez framework-a i bez build koraka.
+Projekat iz predmeta Internet softverske arhitekture (ISA/NVT) 2026/27: skalabilna web prodavnica patika.
+Kupci pregledaju katalog i komentarišu patike, a administratori upravljaju patikama, fabrikama i korisnicima.
 
-## Šta je unutra
+Za prvu kontrolnu tačku urađeno je:
 
-| Stranica | Fajl | Opis |
-|---|---|---|
-| Katalog | `frontend/index.html` | Pretraga, filteri (brend, veličina, na stanju), sortiranje, paginacija |
-| Detalji patike | `frontend/sneaker.html?id=1` | Galerija slika, veličine sa stanjem, komentari do 5 nivoa, admin izmena i brisanje |
-| Registracija i prijava | `frontend/auth.html` | Profilna slika, platna kartica, prijava |
-| Aktivacija naloga | `frontend/activate.html?token=...` | Stranica na koju vodi link iz mejla |
-| Admin: korisnici | `frontend/admin/users.html` | Pretraga i filteri (uloga, status, datum registracije) |
-| Admin: fabrike | `frontend/admin/factories.html` | Pravljenje, izmena (sa upozorenjem na konflikt), brisanje i pretraga |
-| Admin: patika | `frontend/admin/sneaker-form.html` | Nova patika, a sa `?id=` izmena postojeće |
-| Admin: proizvodnja | `frontend/admin/production.html` | Grafana grafik za 1 dan, 3 dana, nedelju, mesec, 6 meseci i godinu, uz filter po patici |
+- **3.1.1 Korisnici** – registracija sa profilnom slikom i platnom karticom, aktivacija preko mejla, prijava (JWT), admin pretraga korisnika
+- **3.1.2 Fabrike** – CRUD sa optimističkim zaključavanjem i pretragom
+- **3.1.3 Patike** – katalog sa filterima i sortiranjem, detalji, admin dodavanje/izmena/brisanje sa slikama
+- **3.3.2 Komentari** – komentari i odgovori do 5 nivoa
+- **3.5 Popunjavanje baze** – skripta koja puni bazu sa milion korisnika, 500.000 patika, 50.000 fabrika i 2,5 miliona komentara
 
-```
-frontend/css/styles.css      boje, fontovi i svi stilovi
-frontend/js/config.js        MOCK režim, adresa API-ja i Grafane
-frontend/js/api.js           svi pozivi ka backend-u i upload slika
-frontend/js/auth.js          JWT token i provera uloge
-frontend/js/ui.js            header, admin meni, pomoćne funkcije
-frontend/js/mock.js          lažni backend za demo režim
-frontend/js/pages/*.js       logika za svaku stranicu
-docs/API.md                  tačan opis API-ja koji backend treba da napravi
-```
+## Tehnologije
+
+| Deo | Tehnologija |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Maven (Maven Wrapper) |
+| Baza | PostgreSQL 17, Flyway migracije, `pg_trgm` za pretragu |
+| Slike (BLOB) | MinIO (S3 kompatibilan), upload preko presigned URL-a |
+| Mejl | Mailpit (razvojni SMTP server sa web prikazom) |
+| Keš | Redis (podignut, koristi se u kasnijim fazama) |
+| Frontend | čist HTML, CSS i JavaScript, bez build koraka |
+| Reverse proxy | Nginx |
+| Punjenje baze | Python 3.13, psycopg 3 (COPY), Pillow |
+
+Sve servise pokreće Docker Compose.
+
+## Preduslovi
+
+- Docker Desktop (sa Docker Compose v2)
+- Slobodni portovi **80** i **9000**
+
+Java, Maven i Python nisu potrebni na računaru, jer se sve gradi i pokreće u kontejnerima.
 
 ## Pokretanje
 
-Treba ti samo bilo koji statički server, jer se stranice ne mogu otvoriti direktno iz fajla (`file://`). Pokreni ga iz foldera `frontend/`:
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+Prvo pokretanje traje nekoliko minuta (preuzimanje slika i build backend-a). Kada se sve podigne:
+
+| Šta | Adresa |
+|---|---|
+| Aplikacija (frontend) | http://localhost |
+| API | http://localhost/api/... (npr. http://localhost/api/health) |
+| Mailpit (pristigli mejlovi) | http://localhost/mail/ |
+| MinIO (slike) | http://localhost:9000/onlykicks/... |
+
+Spolja su otvoreni samo Nginx portovi 80 i 9000. Baza, Redis, MinIO i Mailpit su dostupni samo unutar Docker mreže.
+
+Zaustavljanje: `docker compose down` (podaci ostaju), ili `docker compose down -v` (briše i bazu i slike).
+
+## Punjenje baze
 
 ```bash
-python3 -m http.server 5173
-# ili: npx serve -l 5173 .
+docker compose --profile tools run --rm seed
 ```
 
-Zatim otvori http://localhost:5173
+Skripta (`seed/seed.py`) briše postojeće podatke i puni bazu ispočetka, pa može da se pokrene više puta.
+Na mom računaru traje oko **1 minut** (62 s): korisnici ~11 s, patike ~10 s, komentari ~13 s, indeksi ~25 s.
 
-### Demo režim (bez backend-a)
+Šta se ubacuje:
 
-U `frontend/js/config.js` se postavi `MOCK: true`, pa ceo frontend radi sa izmišljenim podacima.
-- Prijava: bilo koji email i lozinka od najmanje 8 znakova. Ako email sadrži `admin` (npr. `admin@onlykicks.com`), prijavljuješ se kao admin.
-- Posle registracije, na ekranu se pojavi link za aktivaciju (umesto pravog mejla).
-- Izmene traju dok je tab otvoren (čuvaju se u `sessionStorage`).
+- 16 brendova
+- 1.000.000 kupaca i 10.000 administratora (svi aktivni)
+- 500.000 patika, svaka sa 5 različitih veličina (EU 33–47) i bar 5 pari po veličini
+- 50.000 fabrika
+- 5 komentara po patici (sa odgovorima); patika 1 ima preko 1000 komentara, a patike 1 i 2 imaju niz odgovora dubine 5
+- slike za prvih 12 korisnika i prvih 12 patika (ostali su bez slike)
 
-### Sa pravim backend-om
+Kako radi: podaci se šalju naredbom `COPY` u paketima od 50.000 redova, a ne `INSERT`-om red po red.
+Indeksi i strani ključevi se pre punjenja uklone, a posle se ponovo naprave. Sve je u jednoj transakciji,
+pa ako nešto pukne, baza ostaje kakva je bila. Svi generisani korisnici imaju istu, unapred izračunatu
+BCrypt vrednost za lozinku `Password123`, jer bi heširanje milion puta trajalo satima.
 
-1. U `frontend/js/config.js` je podešeno `MOCK: false`.
-2. Backend mora da poštuje ugovor iz [`docs/API.md`](docs/API.md).
-3. Po specifikaciji, frontend servira Nginx, koji je i reverse proxy za backend. Primer:
+Za brzu probu sa 1% podataka: `SEED_SCALE=0.01 docker compose --profile tools run --rm seed`
 
-```nginx
-upstream backend {
-  server backend-1:8080;
-  server backend-2:8080;
-}
+## Demo nalozi
 
-server {
-  listen 80;
-  root /usr/share/nginx/html;          # ovde se kopira folder frontend/
-  location / { try_files $uri $uri/ /index.html; }
-  location /api/ { proxy_pass http://backend; }
-  location /grafana/ { proxy_pass http://grafana:3000; proxy_set_header Host $http_host; }
-}
+| Uloga | Email | Lozinka |
+|---|---|---|
+| Administrator | admin@onlykicks.com | Admin12345 |
+| Kupac | kupac@onlykicks.com | Password123 |
+
+Admin nalog postoji i bez punjenja baze (ubacuje ga Flyway migracija). Administratori ne mogu da se registruju
+preko aplikacije. Svi korisnici iz seed-a imaju lozinku `Password123` (npr. pretraži ih na admin stranici).
+
+## Registracija i aktivacija
+
+1. Na http://localhost/auth.html popuni formu i dodaj profilnu sliku.
+2. Otvori http://localhost/mail/ i klikni na link iz mejla "Activate your OnlyKicks account".
+3. Prijavi se.
+
+Link važi 24 sata. Ako istekne, može se tražiti novi link ili se ponovo registrovati istim emailom.
+
+## Struktura projekta
+
+```
+backend/          Spring Boot aplikacija (Dockerfile, mvnw, src/)
+  src/main/resources/db/migration/   Flyway migracije (šema baze)
+frontend/         HTML, CSS i JS; servira ga Nginx
+nginx/            konfiguracija Nginx-a
+minio/init.sh     pravi bucket, javno čitanje za avatars/ i sneakers/, brisanje tmp/ posle 1 dana
+seed/             skripta za punjenje baze
+docs/API.md       ugovor između frontenda i backend-a
+docker-compose.yml
 ```
 
-## Dizajn
+## Kako su rešeni zahtevi
 
-- **Boje:** slonovača `#F7F6F3`, crna `#111111`, akcentna bordo `#5C1F24`. Sve su definisane u `frontend/css/styles.css` (`:root`).
-- **Fontovi:** Instrument Serif za naslove i Manrope za tekst (Google Fonts).
-- **Jezik:** interfejs je na engleskom, veličine su EU 33–47.
+- **Lozinke** se čuvaju kao BCrypt heš.
+- **JWT** je potpisan HS256 ključem iz `.env` i sadrži `sub`, `role` i `exp` (8 sati). Svaki `/api/admin/**`
+  zahtev se proverava na serveru, ne samo na frontendu.
+- **Slike** ne prolaze kroz backend: backend izda presigned URL, a browser šalje sliku direktno u MinIO,
+  u `tmp/`. Posle uspešnog čuvanja backend je premesti u trajnu putanju. Ono što ostane u `tmp/` MinIO
+  sam briše posle jednog dana, pa nema slika bez vlasnika. Kad se patika obriše ili joj se ukloni slika,
+  fajl se briše asinhrono, posle commit-a.
+- **Mejl za aktivaciju** se ne šalje u niti zahteva. Upisuje se u tabelu `mail_outbox` u istoj transakciji
+  kao i korisnik, a poseban zakazani posao šalje mejlove u paketima i ponavlja neuspele. Spor ili nedostupan
+  mejl server tako ne usporava registraciju, a ništa se ne gubi ako aplikacija padne.
+- **Pretraga** (korisnici, patike, fabrike) radi se na serveru. Za delimično poklapanje koristi se trigram
+  indeks (`pg_trgm`), a za upite od 1–2 znaka prefiks pretraga po btree indeksu. Paginacija je preko
+  kursora (keyset), nikad preko OFFSET-a. Broj rezultata bez filtera se čita iz statistike tabele, a sa
+  filterima se broji do 10.000.
+- **Optimistic locking** (`@Version`) kod fabrika i patika: ako je neko u međuvremenu sačuvao izmenu,
+  dobija se 409 sa trenutnim stanjem.
+- **Komentari** se učitavaju jednim rekurzivnim upitom (`WITH RECURSIVE`), a stablo se sklapa u Javi.
 
-## Studenti
+## Frontend
 
-- Ime i prezime, broj indeksa – uloga na projektu
+Frontend je u folderu `frontend/` i ne treba ga posebno pokretati, jer ga servira Nginx na http://localhost.
+U `frontend/js/config.js` postoji i demo režim (`MOCK: true`) koji radi bez backend-a, sa izmišljenim podacima.
+
+| Stranica | Fajl |
+|---|---|
+| Katalog | `frontend/index.html` |
+| Detalji patike i komentari | `frontend/sneaker.html?id=1` |
+| Registracija i prijava | `frontend/auth.html` |
+| Aktivacija naloga | `frontend/activate.html?token=...` |
+| Admin: korisnici | `frontend/admin/users.html` |
+| Admin: fabrike | `frontend/admin/factories.html` |
+| Admin: nova patika / izmena | `frontend/admin/sneaker-form.html` |
+
+## Student
+
+- Ime i prezime:
+- Broj indeksa:
